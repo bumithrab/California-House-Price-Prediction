@@ -1,103 +1,150 @@
-# 🏡 California House Price Prediction using Machine Learning
 
-## 📌 Project Overview
+# California House Price Prediction using Machine Learning
+# AI & ML Task 2
 
-This project focuses on building a Machine Learning model to predict median house values using the California Housing Dataset.
+# Step 1: Import Required Libraries
 
-The project explores data preprocessing, feature scaling, training multiple regression algorithms, and evaluating their performance to identify the best-performing model.
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
 
-## 🎯 Objective
+from sklearn.datasets import fetch_california_housing
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 
-To develop an enhanced House Price Prediction system by:
-- Preparing data for Machine Learning.
-- Applying feature scaling techniques.
-- Training multiple regression models.
-- Comparing model performance using evaluation metrics.
-- Selecting the best-performing model.
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.tree import DecisionTreeRegressor
 
-## 📂 Dataset Description
+from sklearn.metrics import mean_squared_error, r2_score
+import joblib
 
-**Dataset:** California Housing Dataset
 
-The dataset is obtained directly from the Scikit-learn library using `fetch_california_housing()`.
+# Step 2: Load the Dataset
 
-- Total records: 20,640
-- Input features: 8
-- Target variable: Median House Value
+data = fetch_california_housing(as_frame=True)
 
-### Input Features
-- MedInc – Median Income
-- HouseAge – House Age
-- AveRooms – Average Rooms
-- AveBedrms – Average Bedrooms
-- Population – Population
-- AveOccup – Average Occupancy
-- Latitude – Geographic Latitude
-- Longitude – Geographic Longitude
+df = pd.concat([
+    data.data,
+    data.target.rename("HousePrice")
+], axis=1)
 
-## 🛠️ Technologies Used
+print("Dataset loaded successfully!")
+print(df.head())
 
-- Python
-- Jupyter Notebook
-- Pandas
-- NumPy
-- Matplotlib
-- Scikit-learn
 
-## ⚙️ Implementation Steps
+# Step 3: Separate Features and Target Variable
 
-1. Importing required libraries.
-2. Loading the California Housing Dataset.
-3. Separating input features and target variable.
-4. Applying Feature Scaling using StandardScaler.
-5. Splitting the dataset into 80% training and 20% testing data.
-6. Training multiple regression models.
-7. Evaluating and comparing model performance.
-8. Visualizing Actual vs Predicted House Prices.
+X = df.drop("HousePrice", axis=1)
+y = df["HousePrice"]
 
-## 🤖 Machine Learning Models
+print("Features:")
+print(X.head())
 
-Three regression algorithms were implemented:
+print("Target:")
+print(y.head())
 
-1. Linear Regression
-2. Ridge Regression
-3. Decision Tree Regressor
 
-## 📊 Model Performance Comparison
+# Step 4: Feature Scaling
 
-| Model | RMSE | R² Score |
-|---|---:|---:|
-| Linear Regression | 0.745581 | 0.575788 |
-| Ridge Regression | 0.745554 | 0.575819 |
-| Decision Tree | 0.724234 | 0.599732 |
+scaler = StandardScaler()
 
-### Best Performing Model
+X_scaled = scaler.fit_transform(X)
 
-**Decision Tree Regressor**
+print("Feature scaling completed successfully!")
+print("Scaled data shape:", X_scaled.shape)
 
-- RMSE: 0.724234
-- R² Score: 0.599732
 
-The Decision Tree Regressor achieved the lowest RMSE and highest R² score among the three tested models.
+# Step 5: Train-Test Split
 
-## 📈 Visualization
+X_train, X_test, y_train, y_test = train_test_split(
+    X_scaled, y, test_size=0.2, random_state=42
+)
 
-An Actual vs Predicted House Prices scatter plot was generated to visually compare the predicted values with the actual values.
+print("Training data:", X_train.shape)
+print("Testing data:", X_test.shape)
 
-## 🏁 Conclusion
 
-This project demonstrates the application of Machine Learning techniques in house price prediction.
+# Step 6: Train Multiple Machine Learning Models
 
-By comparing three regression algorithms, the Decision Tree Regressor was identified as the best-performing model based on the obtained RMSE and R² scores.
+models = {
+    "Linear Regression": LinearRegression(),
+    "Ridge Regression": Ridge(alpha=1.0),
+    "Decision Tree": DecisionTreeRegressor(max_depth=5)
+}
 
-The project provided practical experience in data preprocessing, feature scaling, model training, evaluation, and visualization.
+print("Models created successfully!")
 
-## 📁 Project Files
 
-- `AI_ML_Task2_Model_Comparison.ipynb` – Complete implementation.
-- `Model_Performance_Comparison.csv` – Model evaluation results.
-- `Task2_House_Price_Prediction_Report.pdf` – Project report.
+# Step 7: Model Evaluation and Comparison
 
-## 👩‍💻 Author
+results = {}
 
-CSE Student | Machine Learning Enthusiast
+for name, model in models.items():
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+
+    rmse = np.sqrt(mean_squared_error(y_test, predictions))
+
+    r2 = r2_score(y_test, predictions)
+
+    results[name] = {
+        "RMSE": rmse,
+        "R2 Score": r2
+    }
+
+results_df = pd.DataFrame(results).T
+
+print("\nModel Performance Comparison:")
+print(results_df)
+
+
+# Identify Best Performing Model
+
+best_model_name = results_df["RMSE"].idxmin()
+
+print("\nBest Model:", best_model_name)
+print(results_df.loc[best_model_name])
+
+
+# Step 8: Actual vs Predicted Visualization
+
+visual_model = LinearRegression()
+
+visual_model.fit(X_train, y_train)
+
+y_pred = visual_model.predict(X_test)
+
+plt.figure(figsize=(6, 6))
+
+plt.scatter(y_test, y_pred, alpha=0.4)
+
+plt.xlabel("Actual House Prices")
+plt.ylabel("Predicted House Prices")
+
+plt.title("Actual vs Predicted House Prices")
+
+plt.plot(
+    [y_test.min(), y_test.max()],
+    [y_test.min(), y_test.max()],
+    color="red"
+)
+
+plt.show()
+
+
+# Save Model Comparison Results
+
+results_df.to_csv("Model_Performance_Comparison.csv", index=True)
+
+print("Comparison table saved successfully!")
+
+
+# Save Best Performing Model
+
+best_model = models[best_model_name]
+
+joblib.dump(best_model, "Best_House_Price_Model.pkl")
+
+print("Best model saved successfully!")
